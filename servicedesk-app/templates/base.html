@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ServiceDesk Pro{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('dashboard') }}">ServiceDesk <span>Pro</span></a>
+  {% if session.get('user') %}
+  <nav>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('tickets') }}">My Tickets</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </nav>
+  {% endif %}
+</header>
+<main class="container">
+  {% if request.args.get('deleted') %}<div class="toast success">Ticket #{{ request.args.get('deleted') }} deleted successfully.</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

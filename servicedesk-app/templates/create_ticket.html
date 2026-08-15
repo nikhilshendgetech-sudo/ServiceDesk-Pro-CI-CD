@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Create Ticket | ServiceDesk Pro{% endblock %}
+{% block content %}
+<div class="form-card">
+  <div class="form-header"><div><p class="eyebrow">SERVICE REQUEST</p><h1>Create Support Ticket</h1><p class="muted">Describe the issue so the IT team can resolve it quickly.</p></div></div>
+  {% if error %}<div class="alert" id="form-error">{{ error }}</div>{% endif %}
+  <form method="post" id="create-ticket-form">
+    <label>Title<input id="ticket-title" name="title" placeholder="e.g. VPN access issue" required></label>
+    <label>Description<textarea id="ticket-description" name="description" rows="5" placeholder="Describe the issue and relevant details..." required></textarea></label>
+    <div class="grid2">
+      <label>Category<select id="ticket-category" name="category" required><option value="">Select category</option><option>Hardware</option><option>Software</option><option>Network</option><option>Access</option></select></label>
+      <label>Priority<select id="ticket-priority" name="priority" required><option value="">Select priority</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label>
+    </div>
+    <div class="form-actions"><a id="cancel-ticket" class="button secondary" href="{{ url_for('tickets') }}">Cancel</a><button id="submit-ticket" type="submit">Create Ticket</button></div>
+  </form>
+</div>
+{% endblock %}

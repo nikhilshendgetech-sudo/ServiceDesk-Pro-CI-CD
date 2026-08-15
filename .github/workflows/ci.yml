@@ -1,0 +1,86 @@
+name: ServiceDesk Regression CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install application dependencies
+        run: pip install -r servicedesk-app/requirements.txt
+
+      - name: Install automation dependencies
+        run: pip install -r servicedesk-automation/requirements.txt
+
+      - name: Start ServiceDesk Pro
+        run: |
+          nohup python servicedesk-app/app/app.py > app.log 2>&1 &
+
+      - name: Wait for application health
+        env:
+          BASE_URL: http://127.0.0.1:5000
+        run: |
+          python - <<'PY'
+          import os
+          import time
+          import requests
+
+          health_url = f"{os.environ['BASE_URL']}/api/health"
+
+          for _ in range(30):
+              try:
+                  response = requests.get(health_url, timeout=2)
+
+                  if response.ok and response.json().get("status") == "UP":
+                      print("Application is ready")
+                      break
+
+              except Exception:
+                  pass
+
+              time.sleep(1)
+
+          else:
+              raise SystemExit("Application did not start")
+          PY
+
+      - name: Run regression suite
+        working-directory: servicedesk-automation
+        run: pytest
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: servicedesk-test-report
+          path: servicedesk-automation/reports/test_report.html
+
+      - name: Upload failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-screenshots
+          path: servicedesk-automation/screenshots/
+          if-no-files-found: ignore
+
+      - name: Upload application log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-log
+          path: app.log
+          if-no-files-found: ignore

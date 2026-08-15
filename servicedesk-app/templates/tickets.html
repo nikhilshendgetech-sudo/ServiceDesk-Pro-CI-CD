@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}My Tickets | ServiceDesk Pro{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">TICKET MANAGEMENT</p><h1>My Tickets</h1><p class="muted">Search, filter, sort and manage service requests.</p></div><a id="create-ticket" class="button" href="{{ url_for('create_ticket') }}">+ Create Ticket</a></div>
+<div class="card">
+  <form class="filters" method="get">
+    <div class="search-box"><label for="ticket-search">Search</label><input id="ticket-search" name="q" value="{{ q }}" placeholder="Search ID, title, category, status..."></div>
+    <div><label for="status-filter">Status</label><select id="status-filter" name="status"><option value="">All statuses</option><option {% if status=='Open' %}selected{% endif %}>Open</option><option {% if status=='In Progress' %}selected{% endif %}>In Progress</option><option {% if status=='Resolved' %}selected{% endif %}>Resolved</option></select></div>
+    <div><label for="priority-filter">Priority</label><select id="priority-filter" name="priority"><option value="">All priorities</option><option {% if priority=='Critical' %}selected{% endif %}>Critical</option><option {% if priority=='High' %}selected{% endif %}>High</option><option {% if priority=='Medium' %}selected{% endif %}>Medium</option><option {% if priority=='Low' %}selected{% endif %}>Low</option></select></div>
+    <div><label for="sort">Sort by</label><select id="sort" name="sort">
+      <option value="id_desc" {% if sort=='id_desc' %}selected{% endif %}>Newest first</option>
+      <option value="id_asc" {% if sort=='id_asc' %}selected{% endif %}>Oldest first</option>
+      <option value="title_asc" {% if sort=='title_asc' %}selected{% endif %}>Title A–Z</option>
+      <option value="title_desc" {% if sort=='title_desc' %}selected{% endif %}>Title Z–A</option>
+      <option value="priority_asc" {% if sort=='priority_asc' %}selected{% endif %}>Priority: Critical → Low</option>
+      <option value="priority_desc" {% if sort=='priority_desc' %}selected{% endif %}>Priority: Low → Critical</option>
+      <option value="status_asc" {% if sort=='status_asc' %}selected{% endif %}>Status A–Z</option>
+      <option value="created_desc" {% if sort=='created_desc' %}selected{% endif %}>Created: Newest</option>
+      <option value="created_asc" {% if sort=='created_asc' %}selected{% endif %}>Created: Oldest</option>
+    </select></div>
+    <div class="filter-actions"><button type="submit">Apply</button><a class="button secondary" href="{{ url_for('tickets') }}">Reset</a></div>
+  </form>
+</div>
+<div class="card table-card">
+  <div class="card-head"><div><h2>All Tickets</h2><p class="muted small">{{ tickets|length }} result{% if tickets|length != 1 %}s{% endif %}</p></div></div>
+  {% if tickets %}
+  <div class="table-wrap"><table id="ticket-table">
+    <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+    <tbody>{% for t in tickets %}
+      <tr>
+        <td><a href="{{ url_for('ticket_detail', ticket_id=t['id']) }}">#{{ t['id'] }}</a></td>
+        <td><strong>{{ t['title'] }}</strong><div class="muted small">{{ t['description'][:55] }}{% if t['description']|length > 55 %}...{% endif %}</div></td>
+        <td>{{ t['category'] }}</td><td><span class="badge {{ t['priority']|lower }}">{{ t['priority'] }}</span></td>
+        <td><span class="status {{ t['status']|lower|replace(' ','-') }}">{{ t['status'] }}</span></td>
+        <td>{{ t['created_at'].replace('T',' ') }}</td>
+        <td><a class="action-link" href="{{ url_for('ticket_detail', ticket_id=t['id']) }}">View</a></td>
+      </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon">⌕</div><h3>No tickets found</h3><p>No tickets match your current search or filters.</p><a class="button secondary" href="{{ url_for('tickets') }}">Clear filters</a></div>
+  {% endif %}
+</div>
+{% endblock %}

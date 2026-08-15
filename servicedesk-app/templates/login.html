@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block title %}Login | ServiceDesk Pro{% endblock %}{% block content %}
+<div class="auth-card"><h1>Welcome back</h1><p class="muted">Sign in to manage IT support tickets.</p>{% if error %}<div class="alert">{{ error }}</div>{% endif %}<form method="post"><label>Username<input id="username" name="username" required></label><label>Password<input id="password" name="password" type="password" required></label><button id="login-button" type="submit">Sign In</button></form><p class="hint">Demo: admin / admin123</p></div>
+{% endblock %}
