@@ -27,6 +27,10 @@ class TicketPage(BasePage):
         self.type(self.ASSIGNEE, assignee)
         self.click(self.UPDATE)
 
+        self.wait.until(
+            lambda driver: driver.find_element(*self.STATUS).is_displayed()
+        )
+
     def delete(self):
         self.click(self.DELETE)
         self.accept_alert()

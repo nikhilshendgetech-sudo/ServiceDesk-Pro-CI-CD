@@ -24,7 +24,25 @@ class BasePage:
         return bool(self.driver.find_elements(*locator))
 
     def select_by_value(self, locator, value):
-        Select(self.wait.until(EC.visibility_of_element_located(locator))).select_by_value(value)
+        Select(
+            self.wait.until(
+                EC.visibility_of_element_located(locator)
+            )
+        ).select_by_value(value)
+
+    def select_by_visible_text(self, locator, value):
+        Select(
+            self.wait.until(
+                EC.visibility_of_element_located(locator)
+            )
+        ).select_by_visible_text(value)
+
+    def selected_value(self, locator):
+        return self.wait.until(
+            lambda driver: Select(
+                driver.find_element(*locator)
+            ).first_selected_option.get_attribute("value")
+        )
 
     def select_by_visible_text(self, locator, value):
         Select(self.wait.until(EC.visibility_of_element_located(locator))).select_by_visible_text(value)

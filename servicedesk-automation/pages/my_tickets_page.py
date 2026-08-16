@@ -1,5 +1,9 @@
 from selenium.webdriver.common.by import By
-from selenium.common.exceptions import TimeoutException
+from urllib.parse import urlparse
+from selenium.common.exceptions import (
+    TimeoutException,
+    StaleElementReferenceException,
+)
 
 from .base_page import BasePage
 from utilities.config import BASE_URL
@@ -31,10 +35,7 @@ class MyTicketsPage(BasePage):
         )
 
         self.wait.until(
-            lambda driver: (
-                driver.find_elements(*self.ROWS)
-                or driver.find_elements(*self.NO_RESULTS)
-            )
+            lambda driver: driver.find_element(*self.SEARCH)
         )
         
     def search(self, value):
@@ -42,15 +43,33 @@ class MyTicketsPage(BasePage):
         self.type(self.SEARCH, value)
         self.click(self.APPLY)
 
+        self.wait.until(
+            lambda driver: (
+                driver.find_elements(*self.ROWS)
+                or driver.find_elements(*self.NO_RESULTS)
+            )
+        )
+
     def apply_filters(self, status=None, priority=None, sort=None):
         self.open()
+
         if status is not None:
             self.select_by_visible_text(self.STATUS, status)
+
         if priority is not None:
             self.select_by_visible_text(self.PRIORITY, priority)
+
         if sort is not None:
             self.select_by_value(self.SORT, sort)
+
         self.click(self.APPLY)
+
+        self.wait.until(
+            lambda driver: (
+                driver.find_elements(*self.ROWS)
+                or driver.find_elements(*self.NO_RESULTS)
+            )
+        )
 
     def reset_filters(self):
         self.click(self.RESET)
@@ -59,31 +78,46 @@ class MyTicketsPage(BasePage):
         return len(self.driver.find_elements(*self.ROWS))
 
     def has_no_results(self):
-        return self.exists(self.NO_RESULTS)
+        try:
+            self.wait.until(
+                lambda driver: driver.find_elements(*self.NO_RESULTS)
+            )
+            return True
+        except TimeoutException:
+            return False
 
     def result_text(self):
         return self.text(self.RESULT_COUNT)
 
     def row_values(self):
         self.wait.until(
-            lambda driver: driver.find_elements(*self.ROWS)
-            or driver.find_elements(*self.NO_RESULTS)
+            lambda driver: (
+                driver.find_elements(*self.ROWS)
+                or driver.find_elements(*self.NO_RESULTS)
+            )
         )
 
-        rows = self.driver.find_elements(*self.ROWS)
+        def read_rows(driver):
+            try:
+                rows = driver.find_elements(*self.ROWS)
 
-        values = []
-        for index in range(len(rows)):
-            # Re-locate rows every time to avoid stale element references
-            current_rows = self.driver.find_elements(*self.ROWS)
+                if not rows:
+                    return []
 
-            if index >= len(current_rows):
-                break
+                values = []
 
-            cells = current_rows[index].find_elements(By.TAG_NAME, "td")
-            values.append([cell.text.strip() for cell in cells])
+                for row in rows:
+                    cells = row.find_elements(By.TAG_NAME, "td")
+                    values.append(
+                        [cell.text.strip() for cell in cells]
+                    )
 
-        return values
+                return values
+
+            except StaleElementReferenceException:
+                return False
+
+        return self.wait.until(read_rows)
 
     def open_first_ticket(self):
         self.wait.until(lambda driver: driver.find_elements(*self.VIEW_LINKS))[0].click()
