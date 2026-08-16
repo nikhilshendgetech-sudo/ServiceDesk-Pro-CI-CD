@@ -26,8 +26,17 @@ class MyTicketsPage(BasePage):
         except TimeoutException:
             pass
 
-        self.wait_for_path("/tickets")
+        self.wait.until(
+            lambda driver: "/tickets" in driver.current_url
+        )
 
+        self.wait.until(
+            lambda driver: (
+                driver.find_elements(*self.ROWS)
+                or driver.find_elements(*self.NO_RESULTS)
+            )
+        )
+        
     def search(self, value):
         self.open()
         self.type(self.SEARCH, value)
@@ -56,11 +65,25 @@ class MyTicketsPage(BasePage):
         return self.text(self.RESULT_COUNT)
 
     def row_values(self):
+        self.wait.until(
+            lambda driver: driver.find_elements(*self.ROWS)
+            or driver.find_elements(*self.NO_RESULTS)
+        )
+
         rows = self.driver.find_elements(*self.ROWS)
-        return [
-            [cell.text.strip() for cell in row.find_elements(By.TAG_NAME, "td")]
-            for row in rows
-        ]
+
+        values = []
+        for index in range(len(rows)):
+            # Re-locate rows every time to avoid stale element references
+            current_rows = self.driver.find_elements(*self.ROWS)
+
+            if index >= len(current_rows):
+                break
+
+            cells = current_rows[index].find_elements(By.TAG_NAME, "td")
+            values.append([cell.text.strip() for cell in cells])
+
+        return values
 
     def open_first_ticket(self):
         self.wait.until(lambda driver: driver.find_elements(*self.VIEW_LINKS))[0].click()
